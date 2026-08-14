@@ -1,0 +1,35 @@
+# Development Environment
+.direnv/
+.envrc
+.cache/
+build/
+
+# Assets
+dev/
+notes/
+logs/
+data/
+
+# Agent Files (opencode structure)
+AGENTS.md
+TODO.md
+.agents/
+
+# Nix Env
+result/
+
+# Python Env
+venv/
+.venv/
+env/
+.env/
+*.egg-info/
+dist/
+__pypackages__/
+__pycache__/
+.pytest_cache/
+pyrightconfig.json
+
+# Cpp Env
+vendor/
+compile_commands.json
