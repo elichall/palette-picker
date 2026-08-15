@@ -9,6 +9,8 @@ dev/
 notes/
 logs/
 data/
+tests/
+test/
 
 # Agent Files (opencode structure)
 AGENTS.md
@@ -29,6 +31,7 @@ __pypackages__/
 __pycache__/
 .pytest_cache/
 pyrightconfig.json
+.ruff_cache/
 
 # Cpp Env
 vendor/
