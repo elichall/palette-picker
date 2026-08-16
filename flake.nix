@@ -4,23 +4,68 @@
   outputs =
     { self, nixpkgs }:
     let
-      system = "x86_64-linux";
-      pkgs = nixpkgs.legacyPackages.${system};
+      forAllSystems = nixpkgs.lib.genAttrs [
+        "x86_64-linux"
+        "aarch64-linux"
+        "x86_64-darwin"
+        "aarch64-darwin"
+      ];
     in
     {
-      devShells.${system}.default = pkgs.mkShell {
-        packages = with pkgs; [
-          python3
-          python3Packages.numpy
-          python3Packages.scipy
-          python3Packages.scikit-image
-          python3Packages.pot
-          python3Packages.pytest
-          python3Packages.ruff
-        ];
-        shellHook = ''
-          export PYTHONPATH="''${PYTHONPATH:+''${PYTHONPATH}:}$PWD/src"
-        '';
-      };
+      packages = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          pythonDeps = with pkgs.python3Packages; [
+            numpy
+            scipy
+            scikit-image
+            pot
+          ];
+        in
+        {
+          default = pkgs.python3Packages.buildPythonApplication {
+            pname = "palette-picker";
+            version = "0.1.0";
+            src = self;
+            pyproject = true;
+            nativeBuildInputs = [
+              pkgs.python3Packages.setuptools
+              pkgs.python3Packages.wheel
+            ];
+            propagatedBuildInputs = pythonDeps;
+            doCheck = false;
+            pythonImportsCheck = [ "palette_picker" ];
+            meta = {
+              mainProgram = "palette-picker";
+              platforms = pkgs.lib.platforms.all;
+            };
+          };
+        }
+      );
+
+      devShells = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          pythonDeps = with pkgs.python3Packages; [
+            numpy
+            scipy
+            scikit-image
+            pot
+          ];
+        in
+        {
+          default = pkgs.mkShell {
+            packages = pythonDeps ++ [
+              pkgs.python3Packages.pytest
+              pkgs.python3Packages.ruff
+            ];
+            shellHook = ''
+              export PYTHONPATH="''${PYTHONPATH:+''${PYTHONPATH}:}$PWD/src"
+            '';
+          };
+        }
+      );
     };
 }
