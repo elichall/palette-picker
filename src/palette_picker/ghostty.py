@@ -252,6 +252,7 @@ def convert_all(
     out_dir: str | Path,
     *,
     include_ui: bool = False,
+    skip_invalid: bool = False,
 ) -> int:
     """Convert every file in ``source_dir`` to one JSON palette in ``out_dir``."""
     source_dir = Path(source_dir)
@@ -261,7 +262,17 @@ def convert_all(
     for path in sorted(source_dir.iterdir()):
         if not path.is_file():
             continue
-        theme = theme_to_json(path, include_ui=include_ui)
+        try:
+            if skip_invalid:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", UserWarning)
+                    theme = theme_to_json(path, include_ui=include_ui)
+            else:
+                theme = theme_to_json(path, include_ui=include_ui)
+        except ValueError:
+            if not skip_invalid:
+                raise
+            continue
         (out_dir / f"{path.name}.json").write_text(json.dumps(theme, indent=2) + "\n")
         count += 1
     return count
@@ -344,11 +355,26 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ghostty-import",
         description=(
-            "Convert the bundled Ghostty themes into one JSON file per theme, "
-            "using the palette-picker repo schema."
+            "Convert Ghostty themes into one JSON file per theme, using the "
+            "palette-picker repo schema, from bundled themes or a cached "
+            "upstream catalog."
         ),
     )
-    parser.add_argument("--out", required=True, help="output directory for per-theme JSON files")
+    parser.add_argument(
+        "--catalog",
+        action="store_true",
+        help="use the cached upstream Ghostty catalog instead of local themes",
+    )
+    parser.add_argument(
+        "--update",
+        action="store_true",
+        help="with --catalog: clone or pull the upstream repo into the cache",
+    )
+    parser.add_argument(
+        "--cache",
+        help="catalog cache directory (default: dev/catalogs, gitignored)",
+    )
+    parser.add_argument("--out", help="output directory for per-theme JSON files")
     parser.add_argument(
         "--source",
         help="directory of Ghostty theme files (default: auto-detect bundled themes)",
@@ -362,8 +388,34 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+def _copy_json_repo(src: Path, dst: Path) -> None:
+    dst.mkdir(parents=True, exist_ok=True)
+    for path in src.glob("*.json"):
+        shutil.copy2(path, dst / path.name)
+
+
+def _catalog_mode(args: argparse.Namespace) -> int:
+    from palette_picker.catalog import CatalogMissingError, ensure_catalog
+
+    try:
+        themes = ensure_catalog(args.cache, update=args.update, include_ui=args.with_ui)
+    except CatalogMissingError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    out: Path | str = themes
+    if args.out:
+        out = Path(args.out)
+        _copy_json_repo(themes, out)
+    if not args.quiet:
+        count = len(list(themes.glob("*.json")))
+        print(f"catalog ready at {out} ({count} themes)")
+    return 0
+
+
+def _local_mode(args: argparse.Namespace) -> int:
+    if not args.out:
+        print("--out is required without --catalog", file=sys.stderr)
+        return 1
     source_dir = locate_theme_dir(args.source)
     if source_dir is None:
         print(
@@ -375,6 +427,21 @@ def main(argv: list[str] | None = None) -> int:
     if not args.quiet:
         print(f"wrote {count} themes from {source_dir} to {args.out}")
     return 0
+
+
+def run_import(args: argparse.Namespace) -> int:
+    """Run the ghostty theme import from already-parsed arguments."""
+    if args.catalog:
+        return _catalog_mode(args)
+    return _local_mode(args)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.update and not args.catalog:
+        parser.error("--update requires --catalog")
+    return run_import(args)
 
 
 if __name__ == "__main__":

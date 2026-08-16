@@ -4,18 +4,11 @@
 .cache/
 build/
 
-# Assets
+# Assets (downloaded catalogs, converted theme JSONs, sample palettes)
 dev/
 notes/
 logs/
 data/
-tests/
-test/
-
-# Agent Files (opencode structure)
-AGENTS.md
-TODO.md
-.agents/
 
 # Nix Env
 result/

@@ -16,7 +16,6 @@ dependencies = [
 
 [project.scripts]
 palette-picker = "palette_picker.cli:main"
-ghostty-import = "palette_picker.ghostty:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }

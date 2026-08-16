@@ -1,3 +1,10 @@
+from palette_picker.catalog import (
+    DEFAULT_CACHE,
+    GHOSTTY_UPSTREAM,
+    CatalogMissingError,
+    ensure_catalog,
+    has_catalog,
+)
 from palette_picker.color import colors_to_lab
 from palette_picker.ghostty import (
     convert_all,
@@ -18,11 +25,16 @@ from palette_picker.metrics import (
 from palette_picker.search import find_best, rank_repository
 
 __all__ = [
+    "CatalogMissingError",
+    "DEFAULT_CACHE",
+    "GHOSTTY_UPSTREAM",
     "colors_to_lab",
     "convert_all",
     "cost_matrix",
     "emd_distance",
+    "ensure_catalog",
     "find_best",
+    "has_catalog",
     "hausdorff_distance",
     "hungarian_distance",
     "load_palette",
